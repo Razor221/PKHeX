@@ -11,7 +11,7 @@ public sealed class LegalMoveInfo
 {
     // Use a byte array instead of a HashSet; we have a limited range of moves.
     // This implementation is faster (no hashcode or bucket search) with lower memory overhead (1 byte per move ID).
-    private readonly IndicatedSourceType[] AllowedMoves = new IndicatedSourceType[(int)Move.MAX_COUNT + 1];
+    private readonly IndicatedSourceType[] AllowedMoves = new IndicatedSourceType[Math.Max((int)Move.MAX_COUNT, (int)KindredGoldData.MaxMoveID) + 1];
 
     /// <summary>
     /// Checks if the requested <see cref="move"/> is legally able to be learned.
@@ -25,7 +25,7 @@ public sealed class LegalMoveInfo
     /// </summary>
     /// <param name="move">Move to check the sources for</param>
     /// <returns>Sources that allow the move to be learned</returns>
-    public IndicatedSourceType GetMoveSources(ushort move) => AllowedMoves[move];
+    public IndicatedSourceType GetMoveSources(ushort move) => move < AllowedMoves.Length ? AllowedMoves[move] : None;
 
     /// <summary>
     /// Reloads the legality sources to permit the provided legal info.
@@ -33,6 +33,21 @@ public sealed class LegalMoveInfo
     /// <param name="la">Details of analysis, moves to allow</param>
     public bool ReloadMoves(LegalityAnalysis la)
     {
+        if (la.Entity is PK4HGEngine)
+        {
+            var spanHGEval = AllowedMoves.AsSpan();
+            bool changed = false;
+            int limit = Math.Min(spanHGEval.Length, KindredGoldData.MaxMoveID + 1);
+            for (int i = 1; i < limit; i++)
+            {
+                if (spanHGEval[i] != Learn)
+                {
+                    spanHGEval[i] = Learn;
+                    changed = true;
+                }
+            }
+            return changed;
+        }
         var rentLearn = ArrayPool<bool>.Shared.Rent(AllowedMoves.Length);
         var spanLearn = rentLearn.AsSpan(0, AllowedMoves.Length);
         var rentEval = ArrayPool<IndicatedSourceType>.Shared.Rent(spanLearn.Length);

@@ -24,6 +24,7 @@ public static class EntityBlank
         nameof(CK3) => new CK3(),
         nameof(XK3) => new XK3(),
         nameof(PK4) => new PK4(),
+        nameof(PK4HGEngine) => new PK4HGEngine(),
         nameof(BK4) => new BK4(),
         nameof(RK4) => new RK4(),
         nameof(PK5) => new PK5(),

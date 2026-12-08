@@ -40,6 +40,8 @@ public partial class PKMEditor
         SaveMisc2(pk4);
         SaveMisc3(pk4);
         SaveMisc4(pk4);
+        if (pk4 is PK4HGEngine kg && !HaX)
+            kg.RefreshAbility(CB_Ability.SelectedIndex);
 
         pk4.GroundTile = (GroundTileType)WinFormsUtil.GetIndex(CB_GroundTile);
 

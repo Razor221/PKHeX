@@ -146,6 +146,8 @@ public static class EntityConverter
         PK2 pk2 when destType == typeof(SK2) => pk2.ConvertToSK2(),
         PK3 pk3 when destType == typeof(CK3) => pk3.ConvertToCK3(),
         PK3 pk3 when destType == typeof(XK3) => pk3.ConvertToXK3(),
+        PK4 pk4 when destType == typeof(PK4HGEngine) && pk4 is not PK4HGEngine => new PK4HGEngine(pk4.Data.ToArray(), skipDecrypt: true),
+        PK4HGEngine kg when destType == typeof(PK4) => ConvertHGEngineToPK4(kg),
         PK4 pk4 when destType == typeof(BK4) => pk4.ConvertToBK4(),
         PK4 pk4 when destType == typeof(RK4) => pk4.ConvertToRK4(),
 
@@ -194,6 +196,16 @@ public static class EntityConverter
         return result != null;
     }
 
+    private static PK4 ConvertHGEngineToPK4(PK4HGEngine kg)
+    {
+        var clone = kg.Data.ToArray();
+        if (clone[0x67] == 0xA5)
+            clone.AsSpan(0x64, 4).Clear();
+        var pk4 = new PK4(clone);
+        pk4.RefreshChecksum();
+        return pk4;
+    }
+
     private static PKM? GetFinalResult(PKM pk, Type destType, ref EntityConverterResult result)
     {
         // If we reach here, we need to convert via HOME.
@@ -228,6 +240,9 @@ public static class EntityConverter
     /// <returns>Indication if Not Transferable</returns>
     private static EntityConverterResult CheckTransferOutbound(PKM pk) => pk switch
     {
+        PK4HGEngine kg when kg.Species > Legal.MaxSpeciesID_4
+            || kg.Move1 > Legal.MaxMoveID_4 || kg.Move2 > Legal.MaxMoveID_4 || kg.Move3 > Legal.MaxMoveID_4 || kg.Move4 > Legal.MaxMoveID_4
+            || kg.Ability > Legal.MaxAbilityID_4 || kg.HeldItem > Legal.MaxItemID_4_HGSS => IncompatibleSpecies,
         PK4 { Species: (int)Species.Pichu, Form: not 0 } => IncompatibleForm,
         PK6 { Species: (int)Species.Pikachu, Form: not 0 } => IncompatibleForm,
         PB7 { Species: (int)Species.Pikachu, Form: not 0 } => IncompatibleForm,

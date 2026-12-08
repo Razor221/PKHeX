@@ -20,19 +20,23 @@ public static class EntityPID
     /// <remarks>Used to retain ability bits.</remarks>
     /// <returns>Rerolled PID.</returns>
     public static uint GetRandomPID(Random rnd, ushort species, byte gender, GameVersion origin, Nature nature, byte form, uint oldPID)
+        => GetRandomPID(rnd, PersonalTable.B2W2[species].Gender, species, gender, origin, nature, form, oldPID);
+
+    /// <summary>
+    /// Gets a random PID according to specifications using an explicit <paramref name="genderRatio"/>.
+    /// </summary>
+    public static uint GetRandomPID(Random rnd, byte genderRatio, ushort species, byte gender, GameVersion origin, Nature nature, byte form, uint oldPID)
     {
         // Gen6+ (and VC) PIDs do not tie PID to Nature/Gender/Ability
         if (origin is 0 or >= GameVersion.X)
             return rnd.Rand32();
 
         // Below logic handles Gen3-5.
-        // No need to get form specific entry, as Gen3-5 do not have that feature.
-        var gt = PersonalTable.B2W2[species].Gender;
         bool g34 = origin.IsGen3() || origin.IsGen4();
         uint abilBitVal = g34 ? oldPID & 0x0000_0001 : oldPID & 0x0001_0000;
 
         bool g3unown = origin is GameVersion.FR or GameVersion.LG && species == (int)Species.Unown;
-        bool singleGender = PersonalInfo.IsSingleGender(gt); // single gender, skip gender check
+        bool singleGender = PersonalInfo.IsSingleGender(genderRatio); // single gender, skip gender check
         while (true) // Loop until we find a suitable PID
         {
             uint pid = rnd.Rand32();
@@ -63,7 +67,7 @@ public static class EntityPID
                 return pid; // PID can be anything
 
             // Gen 3/4/5: Gender derived from PID
-            if (gender == EntityGender.GetFromPIDAndRatio(pid, gt))
+            if (gender == EntityGender.GetFromPIDAndRatio(pid, genderRatio))
                 return pid;
         }
     }

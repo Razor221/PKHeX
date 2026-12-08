@@ -97,7 +97,7 @@ public sealed partial class PokePreview : Form
 
         var context = pk.Context;
         var strings = settings.Localization.Strings;
-        var names = strings.movelist;
+        var names = pk is PK4HGEngine ? KindredGoldData.MoveNames : strings.movelist;
         var checks = la.Info.Moves;
 
         AppendMoveLine(pk, strings, names, context, pk.Move1, checks[0].Valid);
@@ -111,7 +111,16 @@ public sealed partial class PokePreview : Form
         if (move == 0 || move >= names.Length)
             return;
 
-        byte type = MoveInfo.GetType(move, context);
+        byte type;
+        if (pk is PK4HGEngine)
+        {
+            var stdMove = KindredGoldData.ToStandardMove(move);
+            type = stdMove != 0 ? MoveInfo.GetType(stdMove, EntityContext.Gen9a) : (byte)0;
+        }
+        else
+        {
+            type = MoveInfo.GetType(move, context);
+        }
         var name = names[move];
         if (move == (int)PKHeX.Core.Move.HiddenPower && pk.Context is not EntityContext.Gen8a)
         {
@@ -335,6 +344,18 @@ public sealed partial class PokePreview : Form
     private static string GetNameTitle(PKM pk, in BattleTemplateExportSettings settings)
     {
         var nick = pk.Nickname;
+        if (pk is PK4HGEngine)
+        {
+            var kgExpect = KindredGoldData.GetSpeciesDisplayName(pk.Species);
+            if (kgExpect.Length == 0)
+                return nick;
+            if (settings.IsTokenInExport(BattleTemplateToken.Nickname))
+                return kgExpect;
+            if (nick.Equals(kgExpect, StringComparison.OrdinalIgnoreCase))
+                return nick;
+            return $"{nick} ({kgExpect})";
+        }
+
         var strings = settings.Localization.Strings;
         var all = strings.Species;
         var species = pk.Species;

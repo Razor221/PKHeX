@@ -43,6 +43,12 @@ public static class CommonEdits
         public string ClearNickname()
         {
             pk.IsNicknamed = false;
+            if (pk is PK4HGEngine kg)
+            {
+                string kgNick = KindredGoldData.GetSpeciesDisplayName(kg.Species);
+                kg.Nickname = kgNick;
+                return kgNick;
+            }
             string nick = SpeciesName.GetSpeciesNameGeneration(pk.Species, pk.Language, pk.Format);
             pk.SetString(pk.NicknameTrash, nick, nick.Length, StringConverterOption.None);
             if (pk is GBPKM pk12)
@@ -72,6 +78,8 @@ public static class CommonEdits
         {
             if (pk is PK5 pk5 && index == 2)
                 pk5.HiddenAbility = true;
+            else if (pk is PK4HGEngine kg)
+                kg.PID = EntityPID.GetRandomPID(Util.Rand, kg.PersonalInfo.Gender, kg.Species, kg.Gender, kg.Version, kg.Nature, kg.Form, (uint)((index == 2 ? 0 : index) * 0x10001));
             else if (pk.Format <= 5)
                 pk.PID = EntityPID.GetRandomPID(Util.Rand, pk.Species, pk.Gender, pk.Version, pk.Nature, pk.Form, (uint)(index * 0x10001));
             pk.RefreshAbility(index);
@@ -157,6 +165,12 @@ public static class CommonEdits
         /// <param name="set"><see cref="IBattleTemplate"/> details to copy from.</param>
         public void ApplySetDetails(IBattleTemplate set)
         {
+            if (pk is PK4HGEngine kg)
+            {
+                ApplySetDetailsHGEngine(kg, set);
+                return;
+            }
+
             pk.Species = Math.Min(pk.MaxSpeciesID, set.Species);
             pk.Form = set.Form;
 
@@ -269,6 +283,72 @@ public static class CommonEdits
                 pk.SetRelearnMoves(legal);
             pk.ResetPartyStats();
             pk.RefreshChecksum();
+        }
+
+        private static void ApplySetDetailsHGEngine(PK4HGEngine kg, IBattleTemplate set)
+        {
+            if (kg.Version == 0)
+                kg.Version = GameVersion.HG;
+
+            var internalSpecies = KindredGoldData.ToInternalSpecies(set.Species);
+            if (internalSpecies == 0 && set.Species != 0)
+                internalSpecies = Math.Min(kg.MaxSpeciesID, set.Species);
+            kg.Species = internalSpecies;
+            kg.Form = set.Form;
+
+            var englishMoves = GameInfo.Strings.movelist;
+            Span<ushort> mappedMoves = stackalloc ushort[4];
+            for (int i = 0; i < 4; i++)
+            {
+                ushort m = set.Moves[i];
+                if (m == 0)
+                    continue;
+                if (m < englishMoves.Length && KindredGoldData.TryGetMoveByName(englishMoves[m], out var kgMove))
+                    mappedMoves[i] = kgMove;
+                else
+                    mappedMoves[i] = KindredGoldData.ToInternalMove(m);
+            }
+            if (mappedMoves[0] != 0)
+                kg.SetMoves(mappedMoves, true);
+            if (Legal.IsPPUpAvailable(kg))
+                kg.SetMaximumPPUps(mappedMoves);
+
+            var englishItems = GameInfo.Strings.itemlist;
+            int item = 0;
+            if (set.HeldItem > 0)
+            {
+                if (set.HeldItem < englishItems.Length && KindredGoldData.TryGetItemByName(englishItems[set.HeldItem], out var kgItem))
+                    item = kgItem;
+                else if ((uint)set.HeldItem <= kg.MaxItemID)
+                    item = set.HeldItem;
+            }
+            kg.HeldItem = item;
+
+            kg.CurrentLevel = set.Level;
+            kg.CurrentFriendship = set.Friendship;
+            kg.SetIVs(set.IVs);
+            kg.SetEVs(set.EVs);
+            if (ShowdownSetIVMarkings)
+                kg.SetMarkings();
+
+            kg.SetNickname(set.Nickname);
+            kg.SetSaneGender(set.Gender);
+
+            if (set.Ability >= 0)
+            {
+                var abilIndex = kg.PersonalInfo.GetIndexOfAbility(set.Ability);
+                if (abilIndex >= 0)
+                    kg.SetAbilityIndex(abilIndex);
+                else if (set.Ability <= kg.MaxAbilityID)
+                    kg.Ability = set.Ability;
+            }
+
+            kg.SetNature(set.Nature);
+            kg.NatureOverride = 0;
+            kg.SetIsShiny(set.Shiny);
+            kg.SetRandomEC();
+            kg.ResetPartyStats();
+            kg.RefreshChecksum();
         }
 
         private void SetEVsChampions(ReadOnlySpan<int> evs)

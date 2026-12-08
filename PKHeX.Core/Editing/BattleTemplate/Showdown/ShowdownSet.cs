@@ -293,6 +293,8 @@ public sealed class ShowdownSet : IBattleTemplate
 
         var abilityName = line[1..abilityEnd].Trim();
         var abilityIndex = StringUtil.FindIndexIgnoreCase(localizationStrings.abilitylist, abilityName);
+        if (abilityIndex < 0 && KindredGoldData.TryGetAbilityByName(abilityName, out var kgAbility))
+            abilityIndex = kgAbility;
         if (abilityIndex < 0)
         {
             LogError(AbilityUnrecognized, abilityName);
@@ -322,6 +324,8 @@ public sealed class ShowdownSet : IBattleTemplate
     private bool ParseLineAbility(ReadOnlySpan<char> input, ReadOnlySpan<string> abilityNames)
     {
         var index = StringUtil.FindIndexIgnoreCase(abilityNames, input);
+        if (index < 0 && KindredGoldData.TryGetAbilityByName(input, out var kgAbility))
+            index = kgAbility;
         if (index < 0)
         {
             LogError(AbilityUnrecognized, input);
@@ -814,6 +818,30 @@ public sealed class ShowdownSet : IBattleTemplate
         if (pk.Species == 0)
             return;
 
+        if (pk is PK4HGEngine kg)
+        {
+            Context = EntityContext.Gen9a;
+            (Species, Form) = KindredGoldData.ToNationalSpecies(kg.Species, kg.Form);
+            Nickname = kg.IsNicknamed ? kg.Nickname : string.Empty;
+            HeldItem = kg.HeldItem;
+            Ability = kg.Ability;
+            kg.GetEVs(EVs);
+            kg.GetIVs(IVs);
+            Moves[0] = KindredGoldData.ToStandardMove(kg.Move1);
+            Moves[1] = KindredGoldData.ToStandardMove(kg.Move2);
+            Moves[2] = KindredGoldData.ToStandardMove(kg.Move3);
+            Moves[3] = KindredGoldData.ToStandardMove(kg.Move4);
+            if (Moves.Contains((ushort)Move.HiddenPower))
+                HiddenPowerType = (sbyte)HiddenPower.GetType(IVs, Context);
+            Nature = kg.StatAlignment;
+            Gender = kg.Gender < 2 ? kg.Gender : (byte)2;
+            Friendship = kg.CurrentFriendship;
+            Level = kg.CurrentLevel;
+            Shiny = kg.IsShiny;
+            FormName = ShowdownParsing.GetStringFromForm(Form, localization.Strings, Species, Context);
+            return;
+        }
+
         Context = pk.Context;
 
         Nickname = pk.Nickname;
@@ -889,6 +917,12 @@ public sealed class ShowdownSet : IBattleTemplate
             return true;
         if (initial is EntityContext.Gen3 or EntityContext.Gen2 && TryGetItem(itemName, strings, Latest.Context))
             return true;
+        if (KindredGoldData.TryGetItemByName(itemName, out var kgItem))
+        {
+            Context = EntityContext.Gen9a;
+            HeldItem = kgItem;
+            return true;
+        }
         return false;
     }
 

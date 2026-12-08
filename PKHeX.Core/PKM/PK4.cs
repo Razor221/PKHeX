@@ -5,7 +5,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 namespace PKHeX.Core;
 
 /// <summary> Generation 4 <see cref="PKM"/> format. </summary>
-public sealed class PK4 : G4PKM
+public class PK4 : G4PKM
 {
     public override ReadOnlySpan<ushort> ExtraBytes =>
     [
@@ -17,20 +17,26 @@ public sealed class PK4 : G4PKM
     public override int SIZE_PARTY => PokeCrypto.SIZE_4PARTY;
     public override int SIZE_STORED => PokeCrypto.SIZE_4STORED;
     public override EntityContext Context => EntityContext.Gen4;
-    public override PersonalInfo4 PersonalInfo => PersonalTable.HGSS.GetFormEntry(Species, Form);
+    public override PersonalInfo PersonalInfo => PersonalTable.HGSS.GetFormEntry(Species, Form);
 
     public PK4() : base(PokeCrypto.SIZE_4PARTY) { }
     public PK4(Memory<byte> data) : base(DecryptParty(data)) { }
+    protected PK4(Memory<byte> data, bool skipDecrypt) : base(skipDecrypt ? EnsurePartySize(data) : DecryptParty(data)) { }
 
-    private static Memory<byte> DecryptParty(Memory<byte> data)
+    private static Memory<byte> EnsurePartySize(Memory<byte> data)
     {
-        PokeCrypto.DecryptIfEncrypted45(data.Span);
         if (data.Length >= PokeCrypto.SIZE_4PARTY)
             return data;
 
         var result = new byte[PokeCrypto.SIZE_4PARTY];
         data.Span.CopyTo(result);
         return result;
+    }
+
+    private static Memory<byte> DecryptParty(Memory<byte> data)
+    {
+        PokeCrypto.DecryptIfEncrypted45(data.Span);
+        return EnsurePartySize(data);
     }
 
     public override PK4 Clone() => new(Data.ToArray());

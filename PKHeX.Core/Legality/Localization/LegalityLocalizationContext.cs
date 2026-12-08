@@ -36,9 +36,9 @@ public readonly ref struct LegalityLocalizationContext
 
     public string GetRibbonMessage(LegalityCheckResultCode code) => RibbonVerifier.GetMessage(Analysis, Strings.Ribbons, code);
     public string GetStatName(int displayIndex) => GetSafe(Settings.General.StatNames, displayIndex);
-    public string GetMoveName(ushort move) => GetSafe(Strings.movelist, move);
-    public string GetItemName(ushort item) => GetSafe(Strings.itemlist, item);
-    public string GetSpeciesName(ushort species) => GetSafe(Strings.specieslist, species);
+    public string GetMoveName(ushort move) => GetSafe(Analysis.Entity is PK4HGEngine ? KindredGoldData.MoveNames : Strings.movelist, move);
+    public string GetItemName(ushort item) => GetSafe(Analysis.Entity is PK4HGEngine ? KindredGoldData.ItemNames : Strings.itemlist, item);
+    public string GetSpeciesName(ushort species) => GetSafe(Analysis.Entity is PK4HGEngine ? KindredGoldData.SpeciesNames : Strings.specieslist, species);
     public string GetConsoleRegion3DS(int index) => GetSafe(Strings.console3ds, index);
     public string GetRibbonName(RibbonIndex index) => Strings.Ribbons.GetNameSafe($"Ribbon{index}", out var result) ? result : index.ToString();
     public string GetLanguageName(int index) => GetSafe(Strings.languageNames, index);

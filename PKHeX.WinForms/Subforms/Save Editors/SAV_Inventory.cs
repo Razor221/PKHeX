@@ -24,7 +24,9 @@ public sealed partial class SAV_Inventory : Form
         tabControl1.ImageList = IL_Pouch;
         WinFormsUtil.TranslateInterface(this, Main.CurrentLanguage);
         Origin = sav;
-        itemlist = [.. GameInfo.Strings.GetItemStrings(sav.Context, sav.Version)]; // copy
+        itemlist = sav is SAV4HGEngine
+            ? [.. KindredGoldData.ItemNames]
+            : [.. GameInfo.Strings.GetItemStrings(sav.Context, sav.Version)]; // copy
 
         for (int i = 0; i < itemlist.Length; i++)
         {

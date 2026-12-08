@@ -34,7 +34,7 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
     protected abstract IReadOnlyList<BlockInfo4> ExtraBlocks { get; }
 
     public abstract Zukan4 Dex { get; }
-    public sealed override bool HasPokeDex => true;
+    public override bool HasPokeDex => true;
 
     protected abstract int EventFlag { get; }
     protected abstract int EventWork { get; }
@@ -87,24 +87,24 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
 
     public sealed override int SIZE_STORED => PokeCrypto.SIZE_4STORED;
     public sealed override int SIZE_PARTY => PokeCrypto.SIZE_4PARTY;
-    public sealed override PK4 BlankPKM => new();
-    public sealed override Type PKMType => typeof(PK4);
+    public override PK4 BlankPKM => new();
+    public override Type PKMType => typeof(PK4);
 
-    public sealed override int BoxCount => 18;
+    public override int BoxCount => 18;
     public sealed override int MaxEV => EffortValues.Max255;
     public sealed override byte Generation => 4;
     public sealed override EntityContext Context => EntityContext.Gen4;
     public int EventFlagCount => 0xB60; // 2912
     public int EventWorkCount => (EventFlag - EventWork) >> 1;
     public sealed override int MaxStringLengthTrainer => 7;
-    public sealed override int MaxStringLengthNickname => 10;
+    public override int MaxStringLengthNickname => 10;
     public sealed override int MaxMoney => 999999;
     public sealed override int MaxCoins => 50_000;
 
-    public sealed override ushort MaxMoveID => Legal.MaxMoveID_4;
-    public sealed override ushort MaxSpeciesID => Legal.MaxSpeciesID_4;
+    public override ushort MaxMoveID => Legal.MaxMoveID_4;
+    public override ushort MaxSpeciesID => Legal.MaxSpeciesID_4;
     // MaxItemID
-    public sealed override int MaxAbilityID => Legal.MaxAbilityID_4;
+    public override int MaxAbilityID => Legal.MaxAbilityID_4;
     public sealed override int MaxBallID => Legal.MaxBallID_4;
     public sealed override GameVersion MaxGameID => Legal.MaxGameID_4; // Colo/XD
 
@@ -398,7 +398,7 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
     }
     #endregion
 
-    protected sealed override PK4 GetPKM(Memory<byte> data) => new(data);
+    protected override PK4 GetPKM(Memory<byte> data) => new(data);
     protected sealed override void DecryptPKM(Span<byte> data) => PokeCrypto.Decrypt45(data);
 
     protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
@@ -478,9 +478,9 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
     // Mystery Gift
     public bool IsMysteryGiftUnlocked { get => (General[72] & 1) == 1; set => General[72] = (byte)((General[72] & 0xFE) | (value ? 1 : 0)); }
 
-    protected sealed override void SetDex(PKM pk) => Dex.SetDex(pk);
-    public sealed override bool GetCaught(ushort species) => Dex.GetCaught(species);
-    public sealed override bool GetSeen(ushort species) => Dex.GetSeen(species);
+    protected override void SetDex(PKM pk) => Dex.SetDex(pk);
+    public override bool GetCaught(ushort species) => Dex.GetCaught(species);
+    public override bool GetSeen(ushort species) => Dex.GetSeen(species);
 
     public int DexUpgraded
     {

@@ -125,7 +125,7 @@ public partial class SAV_BoxLayout : Form
                 {
                     _ when SAV is SAV4DP => [Space, Backyard, Nostalgic, Torchic, Trio, Pikapika, Legend, TeamGalactic],
                     _ when SAV is SAV4Pt => [Distortion, Contest, Nostalgic, Croagunk, Trio, Pikapika, Legend, TeamGalactic],
-                    _ when SAV is SAV4HGSS => [Heart, Soul, BigBrother, Pokeathlon, Trio, SpikyPika, KimonoGirl, Revival],
+                    _ when SAV is SAV4HGSS or SAV4HGEngine => [Heart, Soul, BigBrother, Pokeathlon, Trio, SpikyPika, KimonoGirl, Revival],
                     _ when SAV is SAV5BW => [Reshiram, Zekrom, Monochrome, TeamPlasma, Munna, Zoroark, Subway, Musical],
                     _ when SAV is SAV5B2W2 => [Monochrome, TeamPlasma, Movie, PWT, Kyurem1, Kyurem2, Reshiram, Zekrom],
                     _ => [],

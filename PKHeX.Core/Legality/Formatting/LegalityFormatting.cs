@@ -87,7 +87,8 @@ public static class LegalityFormatting
         var enc = la.EncounterOriginal;
         var display = l.Settings.Encounter;
         // Name
-        lines.Add(string.Format(display.Format, display.EncounterType, enc.GetEncounterName(l.Strings.specieslist)));
+        var speciesNames = la.Entity is PK4HGEngine ? KindredGoldData.SpeciesNames : l.Strings.specieslist;
+        lines.Add(string.Format(display.Format, display.EncounterType, enc.GetEncounterName(speciesNames)));
         if (enc is MysteryGift g)
             lines.Add(g.CardHeader);
 

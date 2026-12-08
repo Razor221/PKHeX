@@ -18,17 +18,17 @@ public class EntitySummary : IFatefulEncounterReadOnly // do NOT seal, allow inh
 
     public virtual string Position => "???";
     public string Nickname => Entity.Nickname;
-    public string Species => Get(Strings.specieslist, Entity.Species);
+    public string Species => Entity is PK4HGEngine ? KindredGoldData.GetSpeciesDisplayName(Entity.Species) : Get(Strings.specieslist, Entity.Species);
     public string Nature => Get(Strings.natures, (byte)Entity.StatAlignment);
     public string Gender => Get(GenderSymbols, Entity.Gender);
     public string ESV => Entity.PSV.ToString("0000");
     public string HP_Type => GetSpan(Strings.HiddenPowerTypes, Entity.HPType);
-    public string Ability => Get(Strings.abilitylist, Entity.Ability);
-    public string Move1 => Get(Strings.movelist, Entity.Move1);
-    public string Move2 => Get(Strings.movelist, Entity.Move2);
-    public string Move3 => Get(Strings.movelist, Entity.Move3);
-    public string Move4 => Get(Strings.movelist, Entity.Move4);
-    public string HeldItem => GetSpan(Strings.GetItemStrings(Entity.Context), Entity.HeldItem);
+    public string Ability => Get(Entity is PK4HGEngine ? KindredGoldData.AbilityNames : Strings.abilitylist, Entity.Ability);
+    public string Move1 => Get(Entity is PK4HGEngine ? KindredGoldData.MoveNames : Strings.movelist, Entity.Move1);
+    public string Move2 => Get(Entity is PK4HGEngine ? KindredGoldData.MoveNames : Strings.movelist, Entity.Move2);
+    public string Move3 => Get(Entity is PK4HGEngine ? KindredGoldData.MoveNames : Strings.movelist, Entity.Move3);
+    public string Move4 => Get(Entity is PK4HGEngine ? KindredGoldData.MoveNames : Strings.movelist, Entity.Move4);
+    public string HeldItem => Entity is PK4HGEngine ? Get(KindredGoldData.ItemNames, Entity.HeldItem) : GetSpan(Strings.GetItemStrings(Entity.Context), Entity.HeldItem);
     public string HP => Stats[0].ToString();
     public string ATK => Stats[1].ToString();
     public string DEF => Stats[2].ToString();
@@ -72,7 +72,7 @@ public class EntitySummary : IFatefulEncounterReadOnly // do NOT seal, allow inh
 
     public string NotOT => Entity.Format > 5 ? Entity.HandlingTrainerName : "N/A";
 
-    public int AbilityNum => Entity.Format > 5 ? Entity.AbilityNumber : -1;
+    public int AbilityNum => Entity.Format > 5 || Entity is PK4HGEngine ? Entity.AbilityNumber : -1;
     public byte GenderFlag => Entity.Gender;
     public byte Form => Entity.Form;
     public int PokerusStrain => Entity.PokerusStrain;

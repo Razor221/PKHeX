@@ -52,7 +52,7 @@ public static class FileUtil
             return sav;
         if (TryGetMemoryCard(data, out var mc))
             return mc;
-        if (TryGetPKM(data, out var pk, ext))
+        if (TryGetPKM(data, out var pk, ext, reference))
             return pk;
         if (TryGetPCBoxBin(data, out var concat, reference))
             return concat;
@@ -246,9 +246,37 @@ public static class FileUtil
             pk = null;
             return false;
         }
+        if (data.Length is PokeCrypto.SIZE_4STORED or PokeCrypto.SIZE_4PARTY)
+        {
+            if (ext.EndsWith("pk4hgengine", StringComparison.OrdinalIgnoreCase)
+             || ext.EndsWith("ek4hgengine", StringComparison.OrdinalIgnoreCase))
+            {
+                pk = new PK4HGEngine(data);
+                return true;
+            }
+            if (sav is SAV4HGEngine && IsHGEngineCompatiblePK4(data.Span, ext))
+            {
+                pk = new PK4HGEngine(data);
+                return true;
+            }
+        }
         var format = EntityFileExtension.GetContextFromExtension(ext, sav?.Context ?? EntityContext.Gen6);
         pk = EntityFormat.GetFromBytes(data, prefer: format);
         return pk is not null;
+    }
+
+    private static bool IsHGEngineCompatiblePK4(ReadOnlySpan<byte> data, ReadOnlySpan<char> ext)
+    {
+        if (ReadUInt16LittleEndian(data[0x04..]) != 0)
+            return false; // BK4 non-zero sanity
+        if (ext.EndsWith("pk4", StringComparison.OrdinalIgnoreCase)
+         || ext.EndsWith("ek4", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!ext.IsEmpty && !ext.EndsWith("bin", StringComparison.OrdinalIgnoreCase))
+            return false;
+        ushort stored = ReadUInt16LittleEndian(data[0x06..]);
+        ushort calc = Checksums.Add16(data[8..PokeCrypto.SIZE_4STORED]);
+        return calc == stored && data[0x5F] < 0x10;
     }
 
     /// <summary>

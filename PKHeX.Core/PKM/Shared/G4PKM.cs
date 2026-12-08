@@ -15,16 +15,16 @@ public abstract class G4PKM : PKM, IHandlerUpdate,
     protected override void EncryptParty(Span<byte> party) => PokeCrypto.CryptArray(party, EncryptionConstant);
 
     // Maximums
-    public sealed override ushort MaxMoveID => Legal.MaxMoveID_4;
-    public sealed override ushort MaxSpeciesID => Legal.MaxSpeciesID_4;
-    public sealed override int MaxAbilityID => Legal.MaxAbilityID_4;
-    public sealed override int MaxItemID => Legal.MaxItemID_4_HGSS;
+    public override ushort MaxMoveID => Legal.MaxMoveID_4;
+    public override ushort MaxSpeciesID => Legal.MaxSpeciesID_4;
+    public override int MaxAbilityID => Legal.MaxAbilityID_4;
+    public override int MaxItemID => Legal.MaxItemID_4_HGSS;
     public sealed override int MaxBallID => Legal.MaxBallID_4;
     public sealed override GameVersion MaxGameID => Legal.MaxGameID_4;
     public sealed override int MaxIV => 31;
     public sealed override int MaxEV => EffortValues.Max255;
     public sealed override int MaxStringLengthTrainer => 7;
-    public sealed override int MaxStringLengthNickname => 10;
+    public override int MaxStringLengthNickname => 10;
 
     public sealed override uint PSV => ((PID >> 16) ^ (PID & 0xFFFF)) >> 3;
     public sealed override uint TSV => (uint)(TID16 ^ SID16) >> 3;
@@ -51,7 +51,7 @@ public abstract class G4PKM : PKM, IHandlerUpdate,
     public sealed override Nature Nature { get => (Nature)(PID % 25); set { } }
     public sealed override byte CurrentFriendship { get => OriginalTrainerFriendship; set => OriginalTrainerFriendship = value; }
     public sealed override byte CurrentHandler { get => 0; set { } }
-    public sealed override int AbilityNumber { get => 1 << PIDAbility; set { } }
+    public override int AbilityNumber { get => 1 << PIDAbility; set { } }
 
     public abstract byte PokerusState { get; set; }
     public abstract int ShinyLeaf { get; set; }

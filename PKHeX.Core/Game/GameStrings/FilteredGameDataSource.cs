@@ -12,6 +12,23 @@ public sealed class FilteredGameDataSource
     public FilteredGameDataSource(SaveFile sav, GameDataSource source, bool HaX = false)
     {
         Source = source;
+        if (sav is SAV4HGEngine hgEngine)
+        {
+            Species = GetHGEngineSpecies();
+            Moves = GetHGEngineMoves(HaX);
+            Relearn = Moves.ToList();
+            Items = GetHGEngineItems(hgEngine.HeldItems, HaX);
+            var kgGames = GameUtil.GetVersionsWithinRange(sav, sav.Context).ToList();
+            Games = Source.VersionDataSource.Where(g => kgGames.Contains((GameVersion)g.Value) || g.Value == 0).ToList();
+            Languages = Source.LanguageDataSource(sav.Generation, sav.Context);
+            Balls = Source.BallDataSource.Where(b => b.Value <= sav.MaxBallID).ToList();
+            Abilities = GetHGEngineAbilities(HaX);
+            G4GroundTiles = Source.GroundTileDataSource;
+            ConsoleRegions = Source.Regions;
+            Natures = Source.NatureDataSource;
+            return;
+        }
+
         Species = GetFilteredSpecies(sav, source.SpeciesDataSource, HaX);
         Moves = GetFilteredMoves(sav, sav.Context, source, HaX);
         Relearn = sav is SAV7SM sm
@@ -123,10 +140,87 @@ public sealed class FilteredGameDataSource
     private const char HiddenAbilitySuffix = 'H';
     private const char AbilityIndexSuffix = '1';
 
+    private static List<ComboItem> GetHGEngineSpecies()
+    {
+        var names = KindredGoldData.SpeciesNames;
+        var list = new List<ComboItem>(KindredGoldData.MaxSpeciesID) { new(names[0], 0) };
+        for (int i = 1; i <= KindredGoldData.MaxSpeciesID && i < names.Length; i++)
+        {
+            if (i is >= 494 and <= 543)
+                continue;
+            var name = names[i];
+            if (name.Length != 0 && name != "-----")
+                list.Add(new ComboItem(name, i));
+        }
+        SortComboItems(list);
+        return list;
+    }
+
+    private static List<ComboItem> GetHGEngineMoves(bool HaX)
+    {
+        var names = KindredGoldData.MoveNames;
+        var list = new List<ComboItem>(names.Length) { new(names[0], 0) };
+        for (int i = 1; i < names.Length; i++)
+        {
+            var name = names[i];
+            if (!HaX && (name.Length == 0 || name == "-" || name.StartsWith("MOVE_", StringComparison.Ordinal)))
+                continue;
+            list.Add(new ComboItem(name, i));
+        }
+        SortComboItems(list);
+        return list;
+    }
+
+    private static List<ComboItem> GetHGEngineAbilities(bool HaX)
+    {
+        var names = KindredGoldData.AbilityNames;
+        var list = new List<ComboItem>(names.Length) { new(names[0], 0) };
+        for (int i = 1; i < names.Length; i++)
+        {
+            var name = names[i];
+            if (!HaX && (name.Length == 0 || name is "-" or "Placeholder"))
+                continue;
+            list.Add(new ComboItem(name, i));
+        }
+        SortComboItems(list);
+        return list;
+    }
+
+    private static List<ComboItem> GetHGEngineItems(ReadOnlySpan<ushort> allowed, bool HaX)
+    {
+        var names = KindredGoldData.ItemNames;
+        var list = new List<ComboItem>(names.Length) { new(names[0], 0) };
+        if (HaX)
+        {
+            for (int i = 1; i < names.Length; i++)
+            {
+                if (KindredGoldData.IsValidItemName(names[i]))
+                    list.Add(new ComboItem(names[i], i));
+            }
+        }
+        else
+        {
+            foreach (var id in allowed)
+            {
+                if (id != 0 && id < names.Length)
+                    list.Add(new ComboItem(names[id], id));
+            }
+        }
+        SortComboItems(list);
+        return list;
+    }
+
+    private static void SortComboItems(List<ComboItem> list)
+    {
+        if (list.Count > 1)
+            list.Sort(1, list.Count - 1, Comparer<ComboItem>.Create((a, b) => string.CompareOrdinal(a.Text, b.Text)));
+    }
+
     public IReadOnlyList<ComboItem> GetAbilityList(IPersonalAbility pi)
     {
         var list = new ComboItem[pi.AbilityCount];
-        LoadAbilityList(pi, list, Source.Strings.abilitylist);
+        var names = pi is PersonalInfo4HGEngine ? KindredGoldData.AbilityNames : Source.Strings.abilitylist;
+        LoadAbilityList(pi, list, names);
         return list;
     }
 

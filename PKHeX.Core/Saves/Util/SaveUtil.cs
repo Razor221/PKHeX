@@ -171,6 +171,7 @@ public static class SaveUtil
         if (IsG4DP(data)) return DP;
         if (IsG4Pt(data)) return Pt;
         if (IsG4HGSS(data)) return HGSS;
+        if (IsG4HGEngine(data)) return HGEngine;
         if (IsG5BW(data)) return BW;
         if (IsG5B2W2(data)) return B2W2;
         if (IsG6XY(data)) return XY;
@@ -377,6 +378,20 @@ public static class SaveUtil
     private static bool IsG4DP(ReadOnlySpan<byte> data) => data.Length == SIZE_G4RAW && IsValidGeneralFooter2(data, SAV4DP.GeneralSize);
     private static bool IsG4Pt(ReadOnlySpan<byte> data) => data.Length == SIZE_G4RAW && IsValidGeneralFooter2(data, SAV4Pt.GeneralSize);
     private static bool IsG4HGSS(ReadOnlySpan<byte> data) => data.Length == SIZE_G4RAW && IsValidGeneralFooter2(data, SAV4HGSS.GeneralSize);
+    private static bool IsG4HGEngine(ReadOnlySpan<byte> data) => data.Length == SIZE_G4RAW && (IsValidHGEnginePartition(data, 0x40000) || IsValidHGEnginePartition(data, 0));
+
+    private static bool IsValidHGEnginePartition(ReadOnlySpan<byte> data, int partitionOffset)
+    {
+        var general = data.Slice(partitionOffset, SAV4HGEngine.GeneralSize);
+        if (ReadUInt32LittleEndian(general[^0xC..]) != SAV4HGEngine.GeneralSize)
+            return false;
+        if (ReadUInt32LittleEndian(general[^0x8..]) is not (SAV4.MAGIC_JAPAN_INTL or SAV4.MAGIC_KOREAN))
+            return false;
+        var storage = data.Slice(partitionOffset + SAV4HGEngine.StorageStart, SAV4HGEngine.StorageSize);
+        if (ReadUInt32LittleEndian(storage[^0xC..]) != SAV4HGEngine.StorageSize)
+            return false;
+        return ReadUInt32LittleEndian(storage[^0x8..]) is SAV4.MAGIC_JAPAN_INTL or SAV4.MAGIC_KOREAN;
+    }
     private static bool IsG4BR(ReadOnlySpan<byte> data) => data.Length == SIZE_G4BR && SAV4BR.IsValidSaveFile(data);
     private static bool IsG5BW(ReadOnlySpan<byte> data) => data.Length == SIZE_G5RAW && IsValidFooter5(data, SIZE_G5BW, 0x8C);
     private static bool IsG5B2W2(ReadOnlySpan<byte> data) => data.Length == SIZE_G5RAW && IsValidFooter5(data, SIZE_G5B2W2, 0x94);
@@ -643,6 +658,7 @@ public static class SaveUtil
         DP => new SAV4DP(data),
         Pt => new SAV4Pt(data),
         HGSS => new SAV4HGSS(data),
+        HGEngine => new SAV4HGEngine(data),
 
         BW => new SAV5BW(data),
         B2W2 => new SAV5B2W2(data),

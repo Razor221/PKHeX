@@ -272,7 +272,8 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         SetPKMFormatExtraBytes(pk);
         (GetFieldsfromPKM, GetPKMfromFields) = GetLoadSet(pk);
         foreach (var move in Moves)
-            move.SetContext(pk.Context);
+            move.SetContext(pk.Context, pk is PK4HGEngine);
+        TB_Nickname.MaxLength = pk.MaxStringLengthNickname;
         TB_Nickname.DisplayContext = TB_OT.DisplayContext = TB_HT.DisplayContext = pk.Context;
     }
 
@@ -470,6 +471,41 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         var species = Entity.Species;
         var pi = RequestSaveFile.Personal[species];
         UC_Gender.AllowClick = pi.IsDualGender;
+
+        if (Entity is PK4HGEngine)
+        {
+            var (natSpecies, _) = KindredGoldData.ToNationalSpecies(species, 0);
+            bool kgHasForms = pi.FormCount > 1 || (natSpecies != 0 && FormInfo.HasFormSelection(pi, natSpecies, 9));
+            CB_Form.Enabled = CB_Form.Visible = Label_Form.Visible = kgHasForms;
+            if (HaX)
+                Label_Form.Visible = true;
+            if (!kgHasForms)
+            {
+                if (HaX)
+                    return;
+                Entity.Form = 0;
+                if (CB_Form.Items.Count > 0)
+                    CB_Form.SelectedIndex = 0;
+                return;
+            }
+            var kgStr = GameInfo.Strings;
+            var kgForms = natSpecies != 0
+                ? FormConverter.GetFormList(natSpecies, kgStr.types, kgStr.forms, gendersymbols, EntityContext.Gen9a)
+                : [];
+            if (pi.FormCount > kgForms.Length)
+            {
+                var expanded = new string[pi.FormCount];
+                kgForms.CopyTo(expanded, 0);
+                for (int i = kgForms.Length; i < expanded.Length; i++)
+                    expanded[i] = i == 0 ? string.Empty : $"Form {i}";
+                kgForms = expanded;
+            }
+            if (kgForms.Length <= 1)
+                CB_Form.Enabled = CB_Form.Visible = Label_Form.Visible = false;
+            else
+                CB_Form.DataSource = kgForms;
+            return;
+        }
 
         bool hasForms = FormInfo.HasFormSelection(pi, species, Entity.Format);
         CB_Form.Enabled = CB_Form.Visible = Label_Form.Visible = hasForms;
@@ -1234,7 +1270,18 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         // Get Species dependent information
         if (FieldsLoaded)
             Entity.Species = (ushort)WinFormsUtil.GetIndex(CB_Species);
-        SpeciesIDTip.SetToolTip(CB_Species, Entity.Species.ToString("000"));
+        if (Entity is PK4HGEngine)
+        {
+            var (nat, _) = KindredGoldData.ToNationalSpecies(Entity.Species, Entity.Form);
+            var tip = nat != 0 && nat != Entity.Species
+                ? $"{Entity.Species:0000} (Dex #{nat:0000})"
+                : Entity.Species.ToString("000");
+            SpeciesIDTip.SetToolTip(CB_Species, tip);
+        }
+        else
+        {
+            SpeciesIDTip.SetToolTip(CB_Species, Entity.Species.ToString("000"));
+        }
         SetAbilityList();
         SetForms();
         UpdateForm(sender, EventArgs.Empty);
@@ -1401,6 +1448,14 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         if (pk.IsEgg)
             species = 0; // get the egg name.
 
+        if (pk is PK4HGEngine kg)
+        {
+            if (kg.IsEgg)
+                return !SpeciesName.IsNicknamedAnyLanguage(0, current, EntityContext.Gen4);
+            var kgName = KindredGoldData.GetSpeciesDisplayName(species);
+            return current.Equals(kgName, StringComparison.OrdinalIgnoreCase);
+        }
+
         var context = pk.Context;
         if (!SpeciesName.IsNicknamedAnyLanguage(species, current, context))
             return true;
@@ -1457,10 +1512,17 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         }
         else
         {
-            // If name is that of another language, don't replace the nickname
-            if (sender != CB_Language && !SpeciesName.IsNicknamedAnyLanguage(species, current, Entity.Context))
-                return;
-            nickname = SpeciesName.GetSpeciesNameGeneration(species, language, Entity.Format);
+            if (Entity is PK4HGEngine kg)
+            {
+                nickname = KindredGoldData.GetSpeciesDisplayName(species);
+            }
+            else
+            {
+                // If name is that of another language, don't replace the nickname
+                if (sender != CB_Language && !SpeciesName.IsNicknamedAnyLanguage(species, current, Entity.Context))
+                    return;
+                nickname = SpeciesName.GetSpeciesNameGeneration(species, language, Entity.Format);
+            }
         }
 
         TB_Nickname.Text = nickname;
@@ -1852,7 +1914,16 @@ public sealed partial class PKMEditor : UserControl, IMainEditor
         var brush = highlight ? SystemBrushes.MenuHighlight : (valid ? BrushLegal : SystemBrushes.ControlLightLight);
         var textColor = highlight && !Application.IsDarkModeEnabled ? SystemColors.HighlightText : SystemColors.ControlText;
 
-        var type = MoveInfo.GetType((ushort)value, Entity.Context);
+        byte type;
+        if (Entity is PK4HGEngine)
+        {
+            var stdMove = KindredGoldData.ToStandardMove((ushort)value);
+            type = stdMove != 0 ? MoveInfo.GetType(stdMove, EntityContext.Gen9a) : (byte)0;
+        }
+        else
+        {
+            type = MoveInfo.GetType((ushort)value, Entity.Context);
+        }
         var moveTypeIcon = TypeSpriteUtil.GetTypeSpriteIconSmall(type);
         DrawMoveRectangle(e, brush, text, textColor, moveTypeIcon);
     }

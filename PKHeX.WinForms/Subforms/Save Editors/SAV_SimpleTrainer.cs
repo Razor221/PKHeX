@@ -141,21 +141,34 @@ public partial class SAV_SimpleTrainer : Form
 
         if (SAV is SAV4 sav4)
         {
-            NUD_M.Value = sav4.M;
-            NUD_X.Value = sav4.X;
-            NUD_Z.Value = sav4.Z;
-            NUD_Y.Value = sav4.Y;
-
             badgeval = sav4.Badges;
             if (sav4 is SAV4HGSS hgss)
             {
                 badgeval |= hgss.Badges16 << 8;
                 cba = [..cba, CHK_H1, CHK_H2, CHK_H3, CHK_H4, CHK_H5, CHK_H6, CHK_H7, CHK_H8];
             }
+            else if (sav4 is SAV4HGEngine kg)
+            {
+                badgeval |= kg.Badges16 << 8;
+                cba = [..cba, CHK_H1, CHK_H2, CHK_H3, CHK_H4, CHK_H5, CHK_H6, CHK_H7, CHK_H8];
+            }
 
-            Main.SetCountrySubRegion(CB_Country, "gen4_countries");
-            CB_Country.SelectedValue = sav4.Country;
-            CB_Region.SelectedValue = sav4.Region;
+            if (sav4 is SAV4HGEngine)
+            {
+                GB_Map.Visible = false;
+                L_Country.Visible = L_Region.Visible = CB_Country.Visible = CB_Region.Visible = false;
+            }
+            else
+            {
+                NUD_M.Value = sav4.M;
+                NUD_X.Value = sav4.X;
+                NUD_Z.Value = sav4.Z;
+                NUD_Y.Value = sav4.Y;
+
+                Main.SetCountrySubRegion(CB_Country, "gen4_countries");
+                CB_Country.SelectedValue = sav4.Country;
+                CB_Region.SelectedValue = sav4.Region;
+            }
 
             TB_OTName.Click += (_, _) => ClickOT(sav4.OriginalTrainerTrash, TB_OTName);
         }
@@ -282,20 +295,23 @@ public partial class SAV_SimpleTrainer : Form
 
         if (SAV is SAV4 sav4)
         {
-            if (MapUpdated)
+            if (sav4 is not SAV4HGEngine)
             {
-                sav4.M = (int)NUD_M.Value;
-                sav4.X = (int)NUD_X.Value;
-                sav4.Z = (int)NUD_Z.Value;
-                sav4.Y = (int)NUD_Y.Value;
+                if (MapUpdated)
+                {
+                    sav4.M = (int)NUD_M.Value;
+                    sav4.X = (int)NUD_X.Value;
+                    sav4.Z = (int)NUD_Z.Value;
+                    sav4.Y = (int)NUD_Y.Value;
+                }
+                sav4.Country = WinFormsUtil.GetIndex(CB_Country);
+                sav4.Region = WinFormsUtil.GetIndex(CB_Region);
             }
             sav4.Badges = (byte)badgeval;
             if (sav4 is SAV4HGSS hgss)
-            {
                 hgss.Badges16 = badgeval >> 8;
-            }
-            sav4.Country = WinFormsUtil.GetIndex(CB_Country);
-            sav4.Region = WinFormsUtil.GetIndex(CB_Region);
+            else if (sav4 is SAV4HGEngine kg)
+                kg.Badges16 = badgeval >> 8;
         }
         else if (SAV is SAV5 s)
         {

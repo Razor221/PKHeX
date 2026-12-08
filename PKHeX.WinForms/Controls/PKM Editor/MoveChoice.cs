@@ -8,6 +8,7 @@ namespace PKHeX.WinForms.Controls;
 public partial class MoveChoice : UserControl
 {
     private EntityContext Context;
+    private bool IsHGEngine;
 
     public MoveChoice()
     {
@@ -19,7 +20,11 @@ public partial class MoveChoice : UserControl
     public int PP { get => SelectedMove == 0 ? 0 : Util.ToInt32(TB_PP.Text); set => TB_PP.Text = value.ToString(); }
     public int PPUps { get => SelectedMove == 0 ? 0 : CB_PPUps.SelectedIndex; set => LoadClamp(CB_PPUps, value); }
     public bool HideLegality { private get; set; }
-    public void SetContext(EntityContext context) => Context = context;
+    public void SetContext(EntityContext context, bool isHGEngine = false)
+    {
+        Context = context;
+        IsHGEngine = isHGEngine;
+    }
 
     private void UpdateTypeSprite(int value)
     {
@@ -29,7 +34,16 @@ public partial class MoveChoice : UserControl
             return;
         }
 
-        var type = MoveInfo.GetType((ushort)value, Context);
+        byte type;
+        if (IsHGEngine)
+        {
+            var stdMove = KindredGoldData.ToStandardMove((ushort)value);
+            type = stdMove != 0 ? MoveInfo.GetType(stdMove, EntityContext.Gen9a) : (byte)0;
+        }
+        else
+        {
+            type = MoveInfo.GetType((ushort)value, Context);
+        }
         PB_Type.Image = TypeSpriteUtil.GetTypeSpriteIconSmall(type);
     }
 

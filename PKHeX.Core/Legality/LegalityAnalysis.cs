@@ -114,6 +114,23 @@ public sealed class LegalityAnalysis
         SlotOrigin = source;
 
         Info = new LegalInfo(pk, Parse);
+        if (pk is PK4HGEngine kg)
+        {
+            Info.EncounterMatch = new EncounterInvalid(kg);
+            for (int i = 0; i < 4; i++)
+            {
+                var move = kg.GetMove(i);
+                Info.Moves[i] = move == 0
+                    ? MoveResult.Empty
+                    : move <= KindredGoldData.MaxMoveID
+                        ? MoveResult.Initial(LearnEnvironment.HGSS)
+                        : MoveResult.Unobtainable();
+                Info.Relearn[i] = MoveResult.Empty;
+            }
+            Valid = AssertValid();
+            Parsed = true;
+            return;
+        }
 #if SUPPRESS
         try
 #endif

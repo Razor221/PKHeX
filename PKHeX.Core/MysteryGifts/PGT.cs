@@ -317,7 +317,7 @@ public sealed class PGT(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
     public bool HasPID => PK.PID > 1; // 0=Random, 1=Random (Anti-Shiny). 0 was never used in any Gen4 gift (all non-shiny).
     public bool HasIVs => (PK.IV32 & 0x3FFF_FFFFu) != 0; // ignore Nickname/Egg flag bits
 
-    private static void SetPINGA(PK4 pk4, PersonalInfo4 pi, in EncounterCriteria criteria)
+    private static void SetPINGA(PK4 pk4, PersonalInfo pi, in EncounterCriteria criteria)
     {
         // Ability is forced already, can't force anything
 
@@ -349,7 +349,7 @@ public sealed class PGT(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         pk4.IV32 |= iv32;
     }
 
-    private static uint GetPID(PK4 pk4, PersonalInfo4 pi, in EncounterCriteria criteria)
+    private static uint GetPID(PK4 pk4, PersonalInfo pi, in EncounterCriteria criteria)
     {
         var template = pk4.PID;
         if (template > 1) // 0=Random, 1=Random (Anti-Shiny). 0 was never used in any Gen4 gift (all non-shiny).

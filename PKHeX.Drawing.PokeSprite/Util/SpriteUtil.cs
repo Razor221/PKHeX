@@ -71,7 +71,16 @@ public static class SpriteUtil
         var formarg = pk is IFormArgument f ? f.FormArgument : 0;
         var shiny = ShinyExtensions.GetType(pk);
 
-        var img = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, pk.SpriteItem, pk.IsEgg, shiny, pk.Context);
+        Bitmap img;
+        if (pk is PK4HGEngine kg)
+        {
+            var (natSpecies, natForm) = KindredGoldData.ToNationalSpecies(kg.Species, kg.Form);
+            img = GetSprite(natSpecies, natForm, pk.Gender, formarg, pk.SpriteItem, pk.IsEgg, shiny, EntityContext.Gen9a);
+        }
+        else
+        {
+            img = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, pk.SpriteItem, pk.IsEgg, shiny, pk.Context);
+        }
         if (pk is IShadowCapture { IsShadow: true })
         {
             const ushort Lugia = (int)Species.Lugia;

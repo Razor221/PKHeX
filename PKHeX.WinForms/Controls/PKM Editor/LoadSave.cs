@@ -403,6 +403,9 @@ public partial class PKMEditor
 
     private static int GetAbilityIndex4(PKM pk)
     {
+        if (pk is PK4HGEngine { HiddenAbility: true })
+            return 2;
+
         var pi = pk.PersonalInfo;
         var ability = pk.Ability;
         int abilityIndex = pi.GetIndexOfAbility(ability);

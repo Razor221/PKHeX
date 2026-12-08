@@ -59,7 +59,12 @@ public sealed class CryPlayer
         var name = GetCryFileName(pk, context);
         var path = Path.Combine(cryFolder, $"{name}.wav");
         if (!File.Exists(path))
-            path = Path.Combine(cryFolder, $"{pk.Species}.wav");
+        {
+            ushort species = pk is PK4HGEngine kg
+                ? KindredGoldData.ToNationalSpecies(kg.Species, kg.Form).Species
+                : pk.Species;
+            path = Path.Combine(cryFolder, $"{species}.wav");
+        }
         return path;
     }
 
@@ -71,11 +76,19 @@ public sealed class CryPlayer
     /// <returns>The file name for the cry sound file.</returns>
     private static string GetCryFileName(ISpeciesForm pk, EntityContext context)
     {
-        if (pk is { Species: (int)Species.Urshifu, Form: 1 }) // same sprite for both forms, but different cries
+        ushort species = pk.Species;
+        byte form = pk.Form;
+        if (pk is PK4HGEngine kg)
+        {
+            (species, form) = KindredGoldData.ToNationalSpecies(kg.Species, kg.Form);
+            context = EntityContext.Gen9a;
+        }
+
+        if (species == (int)Species.Urshifu && form == 1) // same sprite for both forms, but different cries
             return "892-1";
 
         // don't grab sprite of pk, no gender-specific cries
-        var res = SpriteName.GetResourceStringSprite(pk.Species, pk.Form, 0, 0, context);
+        var res = SpriteName.GetResourceStringSprite(species, form, 0, 0, context);
 
         // people like - instead of _ file names ;)
         return res.Replace('_', '-')[1..]; // skip leading underscore

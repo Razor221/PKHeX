@@ -53,20 +53,21 @@ public static class SaveExtensions
                     msg = MsgIndexItemHeld;
                 if (msg is not null)
                 {
-                    var itemstr = GameInfo.Strings.GetItemStrings(pk.Context, pk.Version);
+                    var itemstr = sav is SAV4HGEngine ? (ReadOnlySpan<string>)KindredGoldData.ItemNames : GameInfo.Strings.GetItemStrings(pk.Context, pk.Version);
                     errata.Add($"{msg} {(held >= itemstr.Length ? held.ToString() : itemstr[held])}");
                 }
             }
 
-            if (pk.Species >= strings.Species.Count)
+            IReadOnlyList<string> speciesStr = sav is SAV4HGEngine ? KindredGoldData.SpeciesNames : strings.Species;
+            if (pk.Species >= speciesStr.Count)
                 errata.Add($"{MsgIndexSpeciesRange} {pk.Species}");
-            else if (sav.MaxSpeciesID < pk.Species)
-                errata.Add($"{MsgIndexSpeciesGame} {strings.Species[pk.Species]}");
+            else if (sav.MaxSpeciesID < pk.Species || (sav is SAV4HGEngine && pk.Species is >= 494 and <= 543))
+                errata.Add($"{MsgIndexSpeciesGame} {speciesStr[pk.Species]}");
 
             if (!sav.Personal[pk.Species].IsFormWithinRange(pk.Form) && !FormInfo.IsValidOutOfBoundsForm(pk.Species, pk.Form, pk.Generation))
                 errata.Add(string.Format(legality.FormInvalidRangeLEQ_0F, Math.Max(0, sav.Personal[pk.Species].FormCount - 1), pk.Form));
 
-            var movestr = strings.Move;
+            IReadOnlyList<string> movestr = sav is SAV4HGEngine ? KindredGoldData.MoveNames : strings.Move;
             for (int i = 0; i < 4; i++)
             {
                 var move = pk.GetMove(i);
@@ -76,10 +77,11 @@ public static class SaveExtensions
                     errata.Add($"{MsgIndexMoveGame} {movestr[move]}");
             }
 
-            if (pk.Ability > strings.Ability.Count)
+            IReadOnlyList<string> abilityStr = sav is SAV4HGEngine ? KindredGoldData.AbilityNames : strings.Ability;
+            if (pk.Ability >= abilityStr.Count)
                 errata.Add($"{MsgIndexAbilityRange} {pk.Ability}");
             else if (pk.Ability > sav.MaxAbilityID)
-                errata.Add($"{MsgIndexAbilityGame} {strings.Ability[pk.Ability]}");
+                errata.Add($"{MsgIndexAbilityGame} {abilityStr[pk.Ability]}");
 
             return errata;
         }

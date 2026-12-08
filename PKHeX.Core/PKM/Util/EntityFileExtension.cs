@@ -74,6 +74,7 @@ public static class EntityFileExtension
             return prefer;
 
         static bool Is(ReadOnlySpan<char> ext, ReadOnlySpan<char> str) => ext.EndsWith(str, StringComparison.InvariantCultureIgnoreCase);
+        if (Is(ext, "pk4hgengine") || Is(ext, "ek4hgengine")) return EntityContext.Gen4;
         if (Is(ext, "a9")) return EntityContext.Gen9a;
         if (Is(ext, "a8")) return EntityContext.Gen8a;
         if (Is(ext, "b8")) return EntityContext.Gen8b;
